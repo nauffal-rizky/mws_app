@@ -1,0 +1,117 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           BigInt   @id @default(autoincrement())
+  email        String   @unique
+  passwordHash String
+  fullName     String?
+  role         UserRole @default(student)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  // Relations
+  classes            Class[]             @relation("TeacherClasses")
+  enrollments        Enrollment[]
+  studentAssignments StudentAssignment[]
+  feedbacksGiven     Feedback[]          @relation("FeedbackTeacher")
+  feedbacksReceived  Feedback[]          @relation("FeedbackStudent")
+  assignmentsCreated Assignment[]        @relation("CreatedAssignments")
+  activityLogs       ActivityLog[]
+}
+
+enum UserRole {
+  student
+  teacher
+  admin
+}
+
+model Class {
+  id        BigInt   @id @default(autoincrement())
+  name      String
+  teacher   User     @relation("TeacherClasses", fields: [teacherId], references: [id])
+  teacherId BigInt
+  createdAt DateTime @default(now())
+
+  enrollments Enrollment[]
+  assignments Assignment[]
+}
+
+model Enrollment {
+  id         BigInt   @id @default(autoincrement())
+  class      Class    @relation(fields: [classId], references: [id])
+  classId    BigInt
+  student    User     @relation(fields: [studentId], references: [id])
+  studentId  BigInt
+  enrolledAt DateTime @default(now())
+
+  @@unique([classId, studentId])
+}
+
+model Assignment {
+  id          BigInt    @id @default(autoincrement())
+  class       Class     @relation(fields: [classId], references: [id])
+  classId     BigInt
+  title       String
+  description String?
+  dueDate     DateTime?
+  createdBy   User      @relation("CreatedAssignments", fields: [createdById], references: [id])
+  createdById BigInt
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  studentAssignments StudentAssignment[]
+}
+
+model StudentAssignment {
+  id               BigInt           @id @default(autoincrement())
+  assignment       Assignment       @relation(fields: [assignmentId], references: [id])
+  assignmentId     BigInt
+  student          User             @relation(fields: [studentId], references: [id])
+  studentId        BigInt
+  status           AssignmentStatus @default(not_started)
+  submissionUrl    String?
+  score            Int?
+  percentCompleted Int              @default(0)
+  submittedAt      DateTime?
+  gradedAt         DateTime?
+
+  feedbacks Feedback[]
+
+  @@unique([assignmentId, studentId])
+}
+
+enum AssignmentStatus {
+  not_started
+  in_progress
+  submitted
+  graded
+}
+
+model Feedback {
+  id                 BigInt            @id @default(autoincrement())
+  teacher            User              @relation("FeedbackTeacher", fields: [teacherId], references: [id])
+  teacherId          BigInt
+  student            User              @relation("FeedbackStudent", fields: [studentId], references: [id])
+  studentId          BigInt
+  studentAssignment  StudentAssignment @relation(fields: [studentAssignmentId], references: [id])
+  studentAssignmentId BigInt
+  comment            String
+  attachmentUrl      String?
+  createdAt          DateTime   @default(now())
+}
+
+model ActivityLog {
+  id        BigInt   @id @default(autoincrement())
+  user      User?    @relation(fields: [userId], references: [id])
+  userId    BigInt?
+  action    String
+  meta      Json?
+  createdAt DateTime @default(now())
+}
