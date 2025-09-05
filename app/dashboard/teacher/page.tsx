@@ -1,6 +1,7 @@
+"use client";
+
 import useSWR from "swr";
 import { useSession } from "next-auth/react";
-import Layout from "@/components/Layout";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -9,20 +10,18 @@ const fetcher = (url: string) => fetch(url).then((r) => r.json());
 export default function TeacherDashboard() {
   const { data: session } = useSession();
 
-  // teacher assignments
   const { data: assignments } = useSWR("/api/assignments", fetcher);
 
-  // select student to view progress
   const [selectedStudent, setSelectedStudent] = useState<number | null>(null);
   const { data: studentProgress } = useSWR(
     selectedStudent
       ? `/api/student-assignments?studentId=${selectedStudent}`
-      : null, // ❌ jangan fetch kalau null
+      : null,
     fetcher
   );
 
   return (
-    <Layout>
+    <div className="p-4">
       <div className="flex items-center justify-between">
         <h2 className="text-xl">
           Teacher Dashboard — {(session as any)?.user?.name}
@@ -66,7 +65,7 @@ export default function TeacherDashboard() {
         )}
       </div>
 
-      {/* Select student to view progress */}
+      {/* Student progress */}
       <div className="mt-8">
         <h3 className="font-semibold mb-2">Check Student Progress</h3>
         <div className="flex gap-2 items-center">
@@ -104,6 +103,6 @@ export default function TeacherDashboard() {
           </div>
         )}
       </div>
-    </Layout>
+    </div>
   );
 }

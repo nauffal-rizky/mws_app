@@ -1,24 +1,18 @@
-// /lib/prisma.ts
 import { PrismaClient } from "@prisma/client";
 
 declare global {
-  // Gunakan `var` agar bisa attach ke objek global tanpa error typing
-  // Pastikan hanya ada satu PrismaClient aktif di dev (hot reload).
+  // allow global prisma var in dev mode
   // eslint-disable-next-line no-var
   var prisma: PrismaClient | undefined;
 }
 
-// Gunakan singleton pattern
 export const prisma =
-  global.prisma ??
+  global.prisma ||
   new PrismaClient({
     log:
-      process.env.NODE_ENV === "development"
-        ? ["query", "error", "warn"]
-        : ["error"],
+      process.env.NODE_ENV === "development" ? ["query", "error", "warn"] : [],
   });
 
-// Simpan instance ke global di mode development untuk mencegah multiple instance
-if (process.env.NODE_ENV === "development") {
+if (process.env.NODE_ENV !== "production") {
   global.prisma = prisma;
 }

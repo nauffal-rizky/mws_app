@@ -1,3 +1,5 @@
+"use client";
+
 import Link from "next/link";
 import { useSession, signOut } from "next-auth/react";
 
@@ -27,7 +29,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 <Link href="/dashboard/teacher" className="hover:underline">
                   Teacher
                 </Link>
-                <Link href="/assignments/create" className="hover:underline">
+                <Link href="/assignments/" className="hover:underline">
                   Create
                 </Link>
               </>

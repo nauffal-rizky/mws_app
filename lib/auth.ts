@@ -1,4 +1,3 @@
-// /lib/auth.ts
 import { NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import { prisma } from "@/lib/prisma";
@@ -54,6 +53,9 @@ export const authOptions: NextAuthOptions = {
       };
       return session;
     },
+  },
+  pages: {
+    signIn: "/login", // ensures redirect goes to /login
   },
   secret: process.env.NEXTAUTH_SECRET,
 };

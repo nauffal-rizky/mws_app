@@ -1,12 +1,14 @@
+"use client";
+
 import useSWR from "swr";
 import { useSession } from "next-auth/react";
-import Layout from "@/components/Layout";
 import AssignmentCard from "@/components/AssignmentCard";
 
 const fetcher = (url: string) => fetch(url).then((r) => r.json());
 
 export default function StudentDashboard() {
   const { data: session } = useSession();
+
   const { data: sAssignments, mutate } = useSWR(
     "/api/student-assignments",
     fetcher
@@ -23,7 +25,7 @@ export default function StudentDashboard() {
       : 0;
 
   return (
-    <Layout>
+    <div className="p-4">
       <h2 className="text-xl mb-3">Hello, {(session as any)?.user?.name}</h2>
 
       <div className="mb-6">
@@ -49,6 +51,6 @@ export default function StudentDashboard() {
           <p>No assignments yet.</p>
         )}
       </div>
-    </Layout>
+    </div>
   );
 }
