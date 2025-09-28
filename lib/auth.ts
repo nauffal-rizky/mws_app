@@ -40,8 +40,13 @@ export const authOptions: NextAuthOptions = {
   callbacks: {
     async jwt({ token, user }) {
       if (user) {
-        token.id = (user as any).id;
-        token.role = (user as any).role;
+        type UserType = {
+          id: string | number;
+          role: string;
+        };
+        const typedUser = user as UserType;
+        token.id = typedUser.id;
+        token.role = typedUser.role;
       }
       return token;
     },

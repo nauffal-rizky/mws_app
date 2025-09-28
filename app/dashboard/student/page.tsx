@@ -3,8 +3,24 @@
 import useSWR from "swr";
 import { useSession } from "next-auth/react";
 import AssignmentCard from "@/components/AssignmentCard";
+import { Session } from "next-auth";
 
 const fetcher = (url: string) => fetch(url).then((r) => r.json());
+
+interface Assignment {
+  percentCompleted?: number;
+  id: string;
+  description?: string;
+  title?: string;
+  [key: string]: unknown;
+}
+
+interface StudentAssignment {
+  id: string;
+  percentCompleted?: number;
+  assignment: Assignment;
+  [key: string]: unknown;
+}
 
 export default function StudentDashboard() {
   const { data: session } = useSession();
@@ -14,19 +30,27 @@ export default function StudentDashboard() {
     fetcher
   );
 
+  type Assignment = {
+    percentCompleted?: number;
+    id: string;
+    [key: string]: unknown;
+  };
+
   const overall =
     sAssignments && sAssignments.length
       ? Math.round(
           sAssignments.reduce(
-            (a: number, b: any) => a + (b.percentCompleted ?? 0),
+            (a: number, b: Assignment) => a + (b.percentCompleted ?? 0),
             0
           ) / sAssignments.length
         )
       : 0;
 
   return (
-    <div className="p-4">
-      <h2 className="text-xl mb-3">Hello, {(session as any)?.user?.name}</h2>
+    <div>
+      <h2 className="text-xl mb-3">
+        Hello, {(session as Session)?.user?.name}
+      </h2>
 
       <div className="mb-6">
         <div className="flex justify-between items-center">
@@ -44,8 +68,19 @@ export default function StudentDashboard() {
 
       <div className="grid gap-4">
         {sAssignments?.length ? (
-          sAssignments.map((sa: any) => (
-            <AssignmentCard key={sa.id} sa={sa} onChanged={() => mutate()} />
+          sAssignments.map((sa: StudentAssignment) => (
+            <AssignmentCard
+              key={sa.id}
+              sa={{
+                ...sa,
+                assignment: {
+                  ...sa.assignment,
+                  title: sa.assignment.title ?? "",
+                  description: sa.assignment.description ?? "",
+                },
+              }}
+              onChanged={() => mutate()}
+            />
           ))
         ) : (
           <p>No assignments yet.</p>

@@ -11,7 +11,7 @@ export default function CreateAssignmentPage() {
 
   const router = useRouter();
 
-  const handleSubmit = async (e: any) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const res = await fetch("/api/assignments", {
       method: "POST",

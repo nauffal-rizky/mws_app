@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { safeJson } from "@/utils/safeJson";
+import { AssignmentStatus, Prisma } from "@prisma/client";
 
 export async function GET(req: Request) {
   const url = new URL(req.url);
@@ -53,7 +54,8 @@ export async function PUT(req: Request) {
     });
 
   const body = await req.json();
-  const { id, status, submissionUrl, content, percentCompleted } = body;
+  const { id, status, submissionUrl, percentCompleted } = body;
+
   if (!id)
     return new Response(JSON.stringify({ message: "id required" }), {
       status: 400,
@@ -75,17 +77,30 @@ export async function PUT(req: Request) {
       status: 403,
     });
 
-  const data: any = {};
-  if (status) data.status = status;
+  // Build safe update object
+  const data: Prisma.StudentAssignmentUpdateInput = {};
+
+  if (status) {
+    if (Object.values(AssignmentStatus).includes(status as AssignmentStatus)) {
+      data.status = status as AssignmentStatus;
+      if (status === AssignmentStatus.submitted) {
+        data.submittedAt = new Date();
+      }
+    } else {
+      return new Response(JSON.stringify({ message: "Invalid status value" }), {
+        status: 400,
+      });
+    }
+  }
+
   if (submissionUrl) data.submissionUrl = submissionUrl;
-  if (content) data.content = content;
   if (typeof percentCompleted !== "undefined")
     data.percentCompleted = Number(percentCompleted);
-  if (status === "submitted") data.submittedAt = new Date();
 
   const updated = await prisma.studentAssignment.update({
     where: { id: Number(id) },
     data,
   });
+
   return new Response(JSON.stringify(safeJson(updated)));
 }

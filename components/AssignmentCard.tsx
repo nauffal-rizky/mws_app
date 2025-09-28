@@ -3,7 +3,31 @@ import Link from "next/link";
 import toast from "react-hot-toast";
 import { useState } from "react";
 
-export default function AssignmentCard({ sa, onChanged }: any) {
+type Feedback = {
+  comment: string;
+};
+
+type Assignment = {
+  id: string | number;
+  title: string;
+  description: string;
+  dueDate?: string;
+};
+
+type StudentAssignment = {
+  id: string | number;
+  assignment: Assignment;
+  percentCompleted?: number;
+  status?: string;
+  feedbacks?: Feedback[];
+};
+
+type AssignmentCardProps = {
+  sa: StudentAssignment;
+  onChanged?: () => void;
+};
+
+export default function AssignmentCard({ sa, onChanged }: AssignmentCardProps) {
   const [busy, setBusy] = useState(false);
 
   const updateProgress = async (delta: number) => {

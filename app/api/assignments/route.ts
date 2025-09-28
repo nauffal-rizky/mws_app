@@ -13,7 +13,7 @@ export async function GET(req: Request) {
       status: 401,
     });
 
-  const where: any = {};
+  const where: { classId?: number } = {};
   if (classId) where.classId = Number(classId);
 
   const assignments = await prisma.assignment.findMany({

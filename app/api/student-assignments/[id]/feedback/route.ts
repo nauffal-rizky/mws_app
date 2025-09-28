@@ -1,60 +1,54 @@
-import { prisma } from "@/lib/prisma";
+// /app/api/student-assignments/[id]/feedback/route.ts
+import { NextRequest } from "next/server";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
 import { safeJson } from "@/utils/safeJson";
 
 export async function POST(
-  req: Request,
-  { params }: { params: { id: string } }
+  req: NextRequest,
+  context: { params: Promise<{ id: string }> }
 ) {
-  // 1. Check session
+  const { id } = await context.params;
   const session = await getServerSession(authOptions);
+
   if (!session) {
-    return new Response(JSON.stringify({ message: "Unauthorized" }), {
-      status: 401,
-    });
+    return Response.json({ message: "Unauthorized" }, { status: 401 });
   }
-
   if (session.user.role !== "teacher") {
-    return new Response(JSON.stringify({ message: "Forbidden" }), {
-      status: 403,
-    });
-  }
-
-  // 2. Parse request body
-  const body = await req.json();
-  const { comment, attachmentUrl } = body;
-  if (!comment) {
-    return new Response(JSON.stringify({ message: "Comment is required" }), {
-      status: 400,
-    });
-  }
-
-  // 3. Parse studentAssignmentId from route params
-  const studentAssignmentId = Number((await params).id);
-  if (isNaN(studentAssignmentId)) {
-    return new Response(JSON.stringify({ message: "Invalid ID" }), {
-      status: 400,
-    });
-  }
-
-  // 4. Get the studentAssignment and its student
-  const studentAssignment = await prisma.studentAssignment.findUnique({
-    where: { id: studentAssignmentId },
-    select: { studentId: true },
-  });
-
-  if (!studentAssignment) {
-    return new Response(
-      JSON.stringify({ message: "StudentAssignment not found" }),
-      {
-        status: 404,
-      }
+    return Response.json(
+      { message: "Forbidden: only teachers can give feedback" },
+      { status: 403 }
     );
   }
 
+  const studentAssignmentId = Number(id);
+  if (isNaN(studentAssignmentId)) {
+    return Response.json({ message: "Invalid ID" }, { status: 400 });
+  }
+
+  const {
+    comment,
+    attachmentUrl,
+  }: { comment: string; attachmentUrl?: string } = await req.json();
+
+  if (!comment) {
+    return Response.json({ message: "Comment is required" }, { status: 400 });
+  }
+
   try {
-    // 5. Create feedback properly with all required relations
+    const studentAssignment = await prisma.studentAssignment.findUnique({
+      where: { id: studentAssignmentId },
+      select: { studentId: true },
+    });
+
+    if (!studentAssignment) {
+      return Response.json(
+        { message: "StudentAssignment not found" },
+        { status: 404 }
+      );
+    }
+
     const feedback = await prisma.feedback.create({
       data: {
         comment,
@@ -65,15 +59,9 @@ export async function POST(
       },
     });
 
-    return new Response(JSON.stringify(safeJson(feedback)), { status: 201 });
-  } catch (error: any) {
+    return Response.json(safeJson(feedback), { status: 201 });
+  } catch (error) {
     console.error("Feedback creation error:", error);
-    return new Response(
-      JSON.stringify({
-        message: "Error creating feedback",
-        error: error.message,
-      }),
-      { status: 500 }
-    );
+    return Response.json({ message: "Server error" }, { status: 500 });
   }
 }

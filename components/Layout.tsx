@@ -3,9 +3,20 @@
 import Link from "next/link";
 import { useSession, signOut } from "next-auth/react";
 
+type User = {
+  name?: string;
+  role?: string;
+  [key: string]: unknown;
+};
+
+type Session = {
+  user?: User;
+  [key: string]: unknown;
+};
+
 export default function Layout({ children }: { children: React.ReactNode }) {
-  const { data: session } = useSession();
-  const role = (session as any)?.user?.role;
+  const { data: session } = useSession<Session>();
+  const role = session?.user?.role;
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -39,7 +50,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               <>
                 <span className="text-gray-400">|</span>
                 <span className="text-gray-600">
-                  {(session as any).user.name} ({role})
+                  {session?.user?.name} ({role})
                 </span>
                 <button
                   onClick={() => {

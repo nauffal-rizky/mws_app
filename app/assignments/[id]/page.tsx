@@ -7,15 +7,14 @@ interface PageProps {
 }
 
 export default async function AssignmentDetailPage({ params }: PageProps) {
-  const assignmentId = Number((await params).id);
+  const assignmentId = Number(params.id);
 
   if (isNaN(assignmentId)) {
     return <p>Invalid assignment ID</p>;
   }
 
-  // Fetch assignment on server
   const assignment = await prisma.assignment.findUnique({
-    where: { id: assignmentId },
+    where: { id: BigInt(assignmentId) }, // ✅ Prisma expects bigint here
     include: {
       class: true,
       createdBy: true,
@@ -35,6 +34,5 @@ export default async function AssignmentDetailPage({ params }: PageProps) {
     return <p>Assignment not found</p>;
   }
 
-  // Pass safe JSON to client component
   return <AssignmentDetailClient assignment={safeJson(assignment)} />;
 }

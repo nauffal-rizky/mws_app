@@ -4,8 +4,35 @@ import { useState } from "react";
 import { useSession } from "next-auth/react";
 import toast from "react-hot-toast";
 
+interface Feedback {
+  id: number;
+  createdAt: string;
+  comment: string;
+}
+
+interface Student {
+  fullName: string;
+}
+
+interface StudentAssignment {
+  id: number;
+  student: Student;
+  status: string;
+  percentCompleted: number;
+  submissionUrl?: string;
+  feedbacks?: Feedback[];
+}
+
+interface Assignment {
+  id: number;
+  title: string;
+  description: string;
+  dueDate?: string;
+  studentAssignments: StudentAssignment[];
+}
+
 interface AssignmentDetailClientProps {
-  assignment: any;
+  assignment: Assignment;
 }
 
 export default function AssignmentDetailClient({
@@ -17,34 +44,33 @@ export default function AssignmentDetailClient({
 
   const role = session?.user?.role;
 
-  async function handleSubmitFeedback(saId: number) {
+  async function handleSubmitFeedback(saId: string) {
     if (!comment) return toast.error("Write a comment first");
 
-    try {
-      const res = await fetch(`/api/student-assignments/${saId}/feedback`, {
+    const res = await fetch(
+      `/api/student-assignments/${Number(saId)}/feedback`,
+      {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ comment }),
-      });
-
-      if (!res.ok) {
-        const err = await res
-          .json()
-          .catch(() => ({ message: "Unknown error" }));
-        throw new Error(err.message || "Feedback failed");
       }
+    );
 
+    if (res.ok) {
       setComment("");
       toast.success("Feedback sent");
 
-      // Refresh assignment data from server
-      const updatedAssignment = await fetch(`/api/assignments/${assignment.id}`)
-        .then((r) => r.json())
-        .catch(() => null);
-
-      if (updatedAssignment) setAssignment(updatedAssignment);
-    } catch (err: any) {
-      toast.error(err.message || "Failed to send feedback");
+      try {
+        const updatedAssignment = await fetch(
+          `/api/assignments/${assignment.id}`
+        ).then((r) => r.json());
+        setAssignment(updatedAssignment);
+      } catch {
+        toast.error("Failed to refresh assignment data");
+      }
+    } else {
+      const err = await res.json().catch(() => ({ message: "Unknown error" }));
+      toast.error(err.message || "Feedback failed");
     }
   }
 
@@ -61,7 +87,7 @@ export default function AssignmentDetailClient({
 
       <div className="mt-4">
         <h3 className="font-semibold mb-2">Student Submissions</h3>
-        {assignment.studentAssignments.map((sa: any) => (
+        {assignment.studentAssignments.map((sa) => (
           <div
             key={sa.id}
             className="p-3 border rounded mb-3 bg-white shadow-sm"
@@ -92,7 +118,7 @@ export default function AssignmentDetailClient({
                 <div className="mt-2">
                   <div className="text-xs font-medium">Feedback:</div>
                   {sa.feedbacks?.length ? (
-                    sa.feedbacks.map((f: any) => (
+                    sa.feedbacks.map((f) => (
                       <div key={f.id} className="text-xs text-gray-700 mt-1">
                         [{new Date(f.createdAt).toLocaleString()}] {f.comment}
                       </div>
@@ -112,7 +138,7 @@ export default function AssignmentDetailClient({
                     className="w-full px-2 py-1 border rounded text-sm"
                   />
                   <button
-                    onClick={() => handleSubmitFeedback(sa.id)}
+                    onClick={() => handleSubmitFeedback(sa.id.toString())}
                     className="mt-2 w-full px-3 py-1 bg-green-600 text-white rounded text-sm"
                   >
                     Send Feedback

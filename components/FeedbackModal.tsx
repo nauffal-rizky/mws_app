@@ -1,4 +1,14 @@
-export default function FeedbackModal({ open, onClose, onSubmit }: any) {
+interface FeedbackModalProps {
+  open: boolean;
+  onClose: () => void;
+  onSubmit: () => void;
+}
+
+export default function FeedbackModal({
+  open,
+  onClose,
+  onSubmit,
+}: FeedbackModalProps) {
   if (!open) return null;
   return (
     <div className="fixed inset-0 bg-black/30 flex items-center justify-center">

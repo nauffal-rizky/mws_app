@@ -4,11 +4,25 @@ import useSWR from "swr";
 import { useSession } from "next-auth/react";
 import Link from "next/link";
 import { useState } from "react";
+import { Session } from "next-auth";
 
 const fetcher = (url: string) => fetch(url).then((r) => r.json());
+interface Assignment {
+  id: number;
+  title: string;
+  description: string;
+  dueDate?: string;
+}
+
+interface StudentProgress {
+  id: number;
+  assignment: Assignment;
+  percentCompleted: number;
+  status: string;
+}
 
 export default function TeacherDashboard() {
-  const { data: session } = useSession();
+  const { data: session } = useSession() as { data: Session | null };
 
   const { data: assignments } = useSWR("/api/assignments", fetcher);
 
@@ -23,9 +37,7 @@ export default function TeacherDashboard() {
   return (
     <div className="p-4">
       <div className="flex items-center justify-between">
-        <h2 className="text-xl">
-          Teacher Dashboard — {(session as any)?.user?.name}
-        </h2>
+        <h2>Teacher Dashboard — {session?.user?.name}</h2>
         <Link
           href="/assignments/create"
           className="px-3 py-2 bg-blue-600 text-white rounded"
@@ -38,7 +50,7 @@ export default function TeacherDashboard() {
       <div className="mt-6">
         <h3 className="font-semibold mb-2">Your Assignments</h3>
         {assignments?.length ? (
-          assignments.map((a: any) => (
+          assignments.map((a: Assignment) => (
             <div key={a.id} className="p-4 border rounded mb-3 bg-white">
               <div className="flex justify-between">
                 <div>
@@ -85,7 +97,7 @@ export default function TeacherDashboard() {
               Progress for student #{selectedStudent}
             </h4>
             {studentProgress?.length ? (
-              studentProgress.map((p: any) => (
+              studentProgress.map((p: StudentProgress) => (
                 <div
                   key={p.id}
                   className="p-3 border rounded mb-2 bg-gray-50 text-sm"
